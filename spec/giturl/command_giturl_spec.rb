@@ -64,6 +64,53 @@ RSpec.describe Giturl::CommandGiturl do
       end
     end
 
+    context 'when handling browser options', :aggregate_failures do
+      let(:command) { described_class.new }
+      let(:repository) { FixtureRepository.new(branch: 'main') }
+      let(:url) { 'https://github.com/shinyaohtani/giturl/tree/main/' }
+
+      before do
+        allow(command).to receive(:system)
+        allow(Launchy).to receive(:open)
+      end
+
+      after { repository.remove! }
+
+      def run_command(*options)
+        stub_const('ARGV', [*options, repository.path])
+        command.parse_options
+        expect { command.run }.to output("#{url}\n").to_stdout
+      end
+
+      it 'only prints the URL by default' do
+        run_command
+        expect(Launchy).not_to have_received(:open)
+        expect(command).not_to have_received(:system)
+      end
+
+      it 'opens the default browser with --open' do
+        run_command('--open')
+        expect(Launchy).to have_received(:open).with(url).once
+        expect(command).not_to have_received(:system)
+      end
+
+      it 'opens the named application with --app alone on macOS' do
+        allow(Launchy).to receive(:host_os).and_return('darwin')
+        run_command('--app=Safari.app')
+        expect(command).to have_received(:system).with("open #{url} -a Safari.app").once
+        expect(Launchy).not_to have_received(:open)
+      end
+
+      %w[linux windows].each do |os|
+        it "uses the default browser with --app on #{os}" do
+          allow(Launchy).to receive(:host_os).and_return(os)
+          run_command('--app=Firefox')
+          expect(Launchy).to have_received(:open).with(url).once
+          expect(command).not_to have_received(:system)
+        end
+      end
+    end
+
     # Run without a shell of our own, so that what is tested is giturl handling
     # the directory name rather than this spec quoting it.
     context 'when the directory name contains a space and a quote' do
