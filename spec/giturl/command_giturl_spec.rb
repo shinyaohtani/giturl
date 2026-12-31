@@ -26,6 +26,39 @@ RSpec.describe Giturl::CommandGiturl do
       end
     end
 
+    context 'with --unmanaged' do
+      let(:repository) { FixtureRepository.new(branch: 'main', subdir: 'lib') }
+      let(:root) { File.dirname(repository.path) }
+
+      after { repository.remove! }
+
+      it 'prints absolute paths for directories outside Git in argument order' do
+        Dir.mkdir(File.join(root, 'some files'))
+        paths = unmanaged('--verbose', './some files', 'giturl/lib', 'missing', 'giturl/README.md', '.')
+        expect(paths).to eq [File.join(root, 'some files'), root]
+      end
+
+      it 'keeps the original spelling with --no-expand' do
+        expect(unmanaged('--no-expand', 'giturl', './giturl/..')).to eq ['./giturl/..']
+      end
+
+      it 'defaults to the current directory' do
+        expect(unmanaged).to eq [root]
+      end
+
+      it 'also skips repositories without a remote or a commit' do
+        system('git', 'init', '-q', File.join(root, 'local'), exception: true)
+        expect(unmanaged('local', '.')).to eq [root]
+      end
+
+      def unmanaged(*args)
+        out, status = Open3.capture2('bundle', 'exec', 'giturl', '--unmanaged', *args, chdir: root)
+        raise "giturl failed: #{status}" unless status.success?
+
+        out.lines(chomp: true)
+      end
+    end
+
     context 'when git-managed directory was specified' do
       let(:repo_url) { 'https://github.com/shinyaohtani/giturl/' }
       let(:test_branch) { "test/#3_SampleRepo/\"-'_!-<>()" }

@@ -31,9 +31,21 @@ Usage: giturl [options] [dirs]
  [options]:
     -o, --open                       Open the URL in your browser. default: no
     -a, --app [APPNAME]              Specify a browser. i.e. "Safari.app"
+        --unmanaged                  List only directories outside Git work trees
+        --[no-]expand                Expand paths with --unmanaged. default: yes
     -v, --verbose                    Verbose mode. default: no
     -h, --help                       Show this message
     -V, --version                    Show version
+```
+
+Use `--unmanaged` to list directories outside Git work trees instead of printing or opening URLs.
+Paths are absolute by default. Add `--no-expand` to keep the arguments as received from your shell.
+For example, if only `./project` is a Git repository:
+
+```sh
+$ giturl --unmanaged --no-expand ./project ../notes 'my files'
+../notes
+my files
 ```
 
 You can specify several directories at once. If `--verbose` is specified, print warnings for non-git-managed dirs:

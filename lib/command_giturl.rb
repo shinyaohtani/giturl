@@ -22,7 +22,7 @@ module Giturl
       @params = @options.parse!(ARGV)
     end
 
-    # Prints a URL per target directory, and opens each in a browser when asked.
+    # Lists unmanaged directories or prints a URL per managed directory.
     # With no target given, the current directory is the target.
     def run
       ARGV << '.' if ARGV.empty?
@@ -33,6 +33,8 @@ module Giturl
 
     # @param target [String] a directory named on the command line
     def show(target)
+      return show_unmanaged(target) if @params[:unmanaged]
+
       directory = GitDirectory.new(target)
       unless directory.managed?
         print "Not git-managed-dir:  #{target}\n" if @params[:verbose]
@@ -42,6 +44,14 @@ module Giturl
       url = directory.url
       print "#{url}\n"
       browser_open(url) if @params[:open]
+    end
+
+    def show_unmanaged(target)
+      path = File.expand_path(target)
+      return unless File.directory?(path)
+      return if GitDirectory.new(path).managed?
+
+      puts @params.fetch(:expand, true) ? path : target
     end
 
     # Launchy cannot pick a specific application, so a named browser goes
