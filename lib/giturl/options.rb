@@ -32,6 +32,8 @@ module Giturl
       opts.version = VERSION
       opts.on('-o', '--open', 'Open the URL in your browser. default: no') { |v| v }
       opts.on('-a [APPNAME]', '--app [APPNAME]', 'Specify a browser. i.e. "Safari.app"') { |v| v }
+      opts.on('--unmanaged', 'List only directories outside Git work trees') { |v| v }
+      opts.on('--[no-]expand', 'Expand paths with --unmanaged. default: yes') { |v| v }
       opts.on('-v', '--verbose', 'Verbose mode. default: no') { |v| v }
       opts.on_tail('-h', '--help', 'Show this message') do
         puts opts
